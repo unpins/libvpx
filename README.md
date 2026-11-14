@@ -42,7 +42,7 @@ Neither takes `--version`; both list their options with `--help`.
 
 ```bash
 nix build github:unpins/libvpx
-./result/bin/vpx
+./result/bin/vpx --unpin-program=vpxenc --help
 ```
 
 The first invocation will offer to add the [unpins.cachix.org](https://unpins.cachix.org) substituter so most pulls come pre-built.
