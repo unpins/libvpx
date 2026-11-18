@@ -8,26 +8,23 @@
 
   inputs.unpins-lib.url = "github:unpins/nix-lib";
 
-  # libvpx ships its CLI tools (vpxenc / vpxdec) as "examples". The shared
-  # nix-lib overlay used by ffmpeg builds the library only (examplesSupport
-  # off — ffmpeg just wants libvpx.a); here we turn the examples back on and
-  # nix-lib self-folds vpxenc + vpxdec into a single `vpx` binary.
+  # libvpx ships its CLI tools (vpxenc / vpxdec) as "examples", which nix-lib's
+  # mingw overlay turns off (ffmpeg just wants libvpx.a); here they are on for
+  # every target and nix-lib self-folds vpxenc + vpxdec into a single `vpx`
+  # binary.
   outputs = { self, unpins-lib }:
     let
       ulib = unpins-lib.lib;
 
-      # libvpx with the example CLIs (vpxenc/vpxdec) turned back on. The shared
-      # overlay used by ffmpeg disables examples (`--disable-examples`,
-      # `--disable-install-bins`) because ffmpeg wants only libvpx.a; here we
-      # rewrite those flags back on (re-`.override`ing examplesSupport would
-      # discard the darwin/mingw overrideAttrs). Shared by every target — the
-      # engine gates below key off the scope's own cc, so the mingw cross picks
-      # them up too now that it runs on the adapter.
+      # libvpx with the example CLIs (vpxenc/vpxdec) on. The mingw overlay
+      # disables them (`--disable-examples`, `--disable-install-bins`); the
+      # filter rewrites those flags back on and is a no-op natively, where
+      # nixpkgs already builds them (re-`.override`ing examplesSupport would
+      # discard the darwin/mingw overrideAttrs).
       withExamples = scope:
-        let isEngine = scope.lib.hasInfix "unpin-cc" (scope.stdenv.cc.name or ""); in
         (ulib.nativeFixes.libvpx scope).overrideAttrs (old: {
-          # SIMD stays ON: libvpx's kernels (vpx_*_sse2/ssse3/avx2, the per-arch
-          # NEON/VSX equivalents) are yasm/asm objects that can't enter the -flto
+          # SIMD stays ON: libvpx's x86 and armv7 kernels (vpx_*_sse2/ssse3/avx2,
+          # the 32-bit NEON) are yasm/asm objects that can't enter the -flto
           # bitcode module, but the engine hook rescues native objects into a
           # sidecar (module_native.a) the self-fold links alongside module.bc, so
           # they resolve. A pure-C `--target=generic-gnu` build links too, and
@@ -38,33 +35,6 @@
               (f: f != "--disable-examples" && f != "--disable-install-bins")
               (old.configureFlags or [ ]))
             ++ [ "--enable-examples" "--enable-install-bins" ];
-          # Engine path: libvpx generates per-object `.d` dependency files with
-          # `$(CC) -M $< | $(fmt_deps)` and `-include`s them on the next make
-          # pass. The unpin-llvm engine's clang resolves its musl libc headers
-          # through a VFS-virtual sysroot (`/__unpin_ziglib__/…`) that has no
-          # on-disk existence, so those header paths land in the `.d` files as
-          # make prerequisites that make can't satisfy ("No rule to make target
-          # '/__unpin_ziglib__/…/string.h'"). Extend the emitted `fmt_deps` sed
-          # to drop any prerequisite under that virtual root — they are stable
-          # toolchain headers, never a reason to rebuild, so dropping them only
-          # loses header-edit tracking we don't use in a one-shot Nix build.
-          postPatch = (old.postPatch or "") + scope.lib.optionalString isEngine ''
-            substituteInPlace build/make/configure.sh \
-              --replace-fail \
-                "fmt_deps = sed -e " \
-                "fmt_deps = sed -e 's;[ ]/__unpin_ziglib__[^ ]*;;g' -e "
-            # Engine path: objects/archives are LLVM bitcode (under -flto), not
-            # ELF. libvpx's `%.a: %_g.a` rule runs `$(STRIP) --strip-debug` on
-            # each archive when configure detects GNU strip — but `llvm-strip`
-            # rejects bitcode archive members ("not recognized as a valid object
-            # file"). Disable the gnu_strip feature so the rule falls back to a
-            # plain `cp`; the final shipped binary is stripped by nix-lib's own
-            # strip pass downstream.
-            substituteInPlace build/make/configure.sh \
-              --replace-fail \
-                'grep GNU >/dev/null && enable_feature gnu_strip' \
-                'grep GNU >/dev/null && true'
-          '';
         });
 
       # A 64x64 3-frame Y4M gradient, gzipped so the constant stays small.
@@ -83,9 +53,9 @@
       # in a later derivation, and is what the smoke covers. So the guard tests
       # the codec, and the smoke tests the dispatch.
       #
-      # Also runs the pair through IVF and through stdout: on Windows the CRT
-      # opens stdio in text mode, which corrupts binary output, and `-o -` is
-      # the only path that would show it.
+      # Also runs the pair through IVF and through stdout, where a text-mode
+      # stdio would corrupt binary output. It runs only where the build machine
+      # executes the result, so the Windows binary is not covered.
       withRoundTrip = pkgs: drv: drv.overrideAttrs (old: {
         doInstallCheck = pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform;
         installCheckPhase = ''
@@ -123,7 +93,7 @@
       # binary takes the applet via --unpin-program. vpxenc/vpxdec pull the VENDORED
       # webm parser (webmdec.cc / webmenc.cc), so the link is C++ — requires.cxx.
       # There is NO external C++ library (the webm parser is self-contained), so
-      # the bitcode self-fold links libstdc++ statically without dragging a
+      # the bitcode self-fold links libc++ statically without dragging a
       # forbidden libc++.1.dylib.
       smoke = [ "--unpin-program=vpxenc" "--help" ];
       # Anchored on the applet name: a bare "Usage:" also matches vpxdec, and
