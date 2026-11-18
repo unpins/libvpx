@@ -55,4 +55,8 @@ The [Releases](https://github.com/unpins/libvpx/releases) page has standalone bi
 
 - **Single multicall binary** — `vpxenc` + `vpxdec` are folded into one `libvpx`; installing recreates both tool names. WebM in/out and libyuv scaling are included.
 - **No man pages** — libvpx ships none upstream; both programs print their options with `--help`.
+- **VP9 at 10 and 12 bits** only in the 64-bit binaries; the 32-bit ones
+  (Linux i686 and armv7l) encode and decode 8-bit VP9 only, as in nixpkgs.
+- **Decoder size limit:** frames larger than 5120x3200 are rejected, as in
+  nixpkgs.
 - **Windows:** built with mingw-w64.
