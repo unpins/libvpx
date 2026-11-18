@@ -42,7 +42,7 @@ Neither takes `--version`; both list their options with `--help`.
 
 ```bash
 nix build github:unpins/libvpx
-./result/bin/vpx --unpin-program=vpxenc --help
+./result/bin/libvpx --unpin-program=vpxenc --help
 ```
 
 The first invocation will offer to add the [unpins.cachix.org](https://unpins.cachix.org) substituter so most pulls come pre-built.
@@ -53,6 +53,6 @@ The [Releases](https://github.com/unpins/libvpx/releases) page has standalone bi
 
 ## Build notes
 
-- **Single multicall binary** — `vpxenc` + `vpxdec` are folded into one `vpx`; installing recreates both tool names. WebM in/out and libyuv scaling are included.
+- **Single multicall binary** — `vpxenc` + `vpxdec` are folded into one `libvpx`; installing recreates both tool names. WebM in/out and libyuv scaling are included.
 - **No man pages** — libvpx ships none upstream; both programs print their options with `--help`.
 - **Windows:** built with mingw-w64.

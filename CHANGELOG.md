@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The single binary is now `libvpx`, not `vpx`, so it matches the package
+  name: `unpin install libvpx` installs it, and the release assets are named
+  `libvpx-*`. The `vpxenc` and `vpxdec` commands are unchanged.
+
 ## [1.16.0-2] - 2026-09-26
 
 ### Fixed

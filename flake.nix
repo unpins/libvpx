@@ -10,7 +10,7 @@
 
   # libvpx ships its CLI tools (vpxenc / vpxdec) as "examples", which nix-lib's
   # mingw overlay turns off (ffmpeg just wants libvpx.a); here they are on for
-  # every target and nix-lib self-folds vpxenc + vpxdec into a single `vpx`
+  # every target and nix-lib self-folds vpxenc + vpxdec into a single `libvpx`
   # binary.
   outputs = { self, unpins-lib }:
     let
@@ -49,7 +49,7 @@
       # on the whole file fails on a perfectly good decode.
       #
       # This sits on the libvpx derivation, where vpxenc and vpxdec are still
-      # two programs in the `bin` output — the fold into a single `vpx` happens
+      # two programs in the `bin` output — the fold into a single `libvpx` happens
       # in a later derivation, and is what the smoke covers. So the guard tests
       # the codec, and the smoke tests the dispatch.
       #
@@ -87,7 +87,7 @@
     in
     ulib.mkStandaloneFlake {
       inherit self;
-      name = "vpx";
+      name = "libvpx";
 
       # Multicall: an installed `vpxenc`/`vpxdec` dispatches by argv[0]; the bare
       # binary takes the applet via --unpin-program. vpxenc/vpxdec pull the VENDORED
@@ -104,7 +104,7 @@
 
       # Build via the unpin-llvm engine + emit a bitcode multicall module: the
       # engine compiles libvpx (examples on) to bitcode and the standalone
-      # self-folds vpxenc + vpxdec into one `vpx` binary on every target.
+      # self-folds vpxenc + vpxdec into one `libvpx` binary on every target.
       pkgsAttr = "libvpx";
       engine = "unpin-llvm";
       multicall = {
