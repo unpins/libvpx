@@ -59,4 +59,3 @@ The [Releases](https://github.com/unpins/libvpx/releases) page has standalone bi
   (Linux i686 and armv7l) encode and decode 8-bit VP9 only, as in nixpkgs.
 - **Decoder size limit:** frames larger than 5120x3200 are rejected, as in
   nixpkgs.
-- **Windows:** built with mingw-w64.
